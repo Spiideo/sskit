@@ -45,11 +45,6 @@ def image_to_ray(camera_matrix, undistortion_poly, pkt):
     ray = to_homogeneous(undistort(undistortion_poly, pkt))
     return torch.matmul(ray, torch.inverse(-camera_matrix[..., :3]).mT)
 
-def camera_from_coco(image, dtype=torch.float64):
-    """(camera_matrix, dist_poly, undist_poly) tensors of a COCO image entry of the SynLoc annotation
-    files, the same triple load_camera() returns for a scene directory."""
-    return tuple(torch.tensor(image[k], dtype=dtype) for k in ("camera_matrix", "dist_poly", "undist_poly"))
-
 def _rescale(pkt, rr_in, rr_out, eps=1e-12):
     """pkt scaled from radius rr_in to radius rr_out. The denominator is clamped to eps so that the
     optical axis (rr_in == 0) maps to itself instead of 0 / 0 = nan, and so that a polynomial with

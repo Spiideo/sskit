@@ -11,10 +11,10 @@ metrics.json also has `raised`, the fraction of humans whose grounded joint is i
 import json
 
 import torch
-from sskit import camera_from_coco, unnormalize, world_to_camera
+from sskit import unnormalize, world_to_camera
 from sskit.pose_eval import evaluate_directory, save_predictions
 
-from placement import contact_joint, place
+from placement import camera_from_coco, contact_joint, place
 from run import parse, parser
 
 RAISED = 0.05    # metres

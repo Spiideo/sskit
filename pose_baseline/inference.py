@@ -13,9 +13,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from sskit import camera_from_coco, imread, undistort_boxes, undistort_image
+from sskit import imread, undistort_boxes, undistort_image
 
 from detector import PersonDetector
+from placement import camera_from_coco
 from sam3d import SAM3DBody
 
 PROMPTS = ("masks", "boxes", "gt")   # YOLO26x-seg boxes + masks, YOLO26x-seg boxes, ground-truth boxes

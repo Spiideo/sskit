@@ -1,11 +1,16 @@
 """Placement of the recovered bodies on the pitch: raw model output -> BODY-25 predictions."""
 import numpy as np
 import torch
-from sskit import camera_from_coco, camera_to_world, distort, ground_skeleton, to_cartesian, unnormalize
+from sskit import camera_to_world, distort, ground_skeleton, to_cartesian, unnormalize
 from sskit.pose import BODY25_TO_FIFA15, mhr70_to_body25
 
 PLACEMENTS = ("raw", "ground", "ground-z")
 MIDHIP = 8
+
+
+def camera_from_coco(image):
+    """(camera_matrix, dist_poly, undist_poly) of an image entry of the annotation file."""
+    return tuple(torch.tensor(image[k], dtype=torch.float64) for k in ("camera_matrix", "dist_poly", "undist_poly"))
 
 
 def place(camera, joints, placement):

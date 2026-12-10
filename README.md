@@ -371,8 +371,6 @@ Further conversions for methods that work in a metric camera frame or on a pinho
 * `undistort_image(dist_poly, image, zoom, output_size='full', return_k=True, undist_poly=undist_poly)`
   resamples an image into a pinhole view holding the whole image and returns its intrinsics `K`;
   `undistort_boxes()` maps pixel boxes of the image into that view.
-* `camera_from_coco()` reads the `(camera_matrix, dist_poly, undist_poly)` triple of an image entry of the
-  annotation files.
 * `ground_skeleton()` translates a skeleton of known world orientation so that a chosen joint stands on the
   pitch under its image keypoint, and then pulls an anchor joint back onto its own viewing ray (the
   single-frame grounding of the FIFA Skeletal Tracking Light starter kit).

@@ -2,7 +2,7 @@
 import numpy as np
 import torch
 
-from sskit import (camera_from_coco, camera_position, camera_to_world, distort, ground_skeleton, image_to_ground,
+from sskit import (camera_position, camera_to_world, distort, ground_skeleton, image_to_ground,
                    image_to_ray, normalize, to_cartesian, undistort, undistort_boxes, undistort_image, world_to_camera,
                    world_to_image, world_to_undistorted)
 
@@ -17,7 +17,7 @@ IMAGE = {"width": 3840, "height": 2160,
          "undist_poly": [3.73205502959828e-12, -1.1132051010165345e-11, 1.271311094591665e-11, -6.655078831768746e-12,
                          1.0398279428482056, -0.5045416951179504, 0.23418931663036346, 1.3027212619781494,
                          0.0008982417639344931]}
-P, DIST, UNDIST = camera_from_coco(IMAGE)
+P, DIST, UNDIST = (torch.tensor(IMAGE[k], dtype=torch.float64) for k in ("camera_matrix", "dist_poly", "undist_poly"))
 
 
 def people(n, seed=0):
@@ -27,11 +27,6 @@ def people(n, seed=0):
     body = torch.tensor(rng.uniform([-0.3, -0.3, 0.05], [0.3, 0.3, 1.8], (n, 25, 3)))
     body[:, 0] = 0
     return feet[:, None] + body
-
-
-def test_camera_from_coco():
-    assert P.shape == (3, 4) and DIST.shape == UNDIST.shape == (9,)
-    assert P.dtype == DIST.dtype == UNDIST.dtype == torch.float64
 
 
 def test_camera_frame():
