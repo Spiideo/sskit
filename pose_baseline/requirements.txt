@@ -1,0 +1,23 @@
+# SAM 3D Body (inference only, trimmed from its INSTALL.md), the person detector and the evaluation.
+# torch and torchvision are expected in the environment already, in a build matching the GPU.
+pytorch-lightning
+opencv-python
+yacs
+scikit-image
+einops
+timm
+dill
+pandas
+rich
+omegaconf
+roma
+joblib
+networkx
+loguru
+optree
+fvcore
+braceexpand
+huggingface_hub
+ultralytics>=8.4.0   # YOLO26
+xtcocotools
+scipy

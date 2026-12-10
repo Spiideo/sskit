@@ -299,6 +299,26 @@ mv = eval_visibility(gt, dets, kp3d, print)                 # errors split by th
   `exclude`), so that `sskit.coco.coco_eval` scores the keypoint AP and the 3D-LocSim AP over those
   joints only.
 
+`sskit.pose_eval.evaluate(gt_path, dets, kp3d)` runs the whole protocol in one call and returns all of
+the above in one dict, together with the COCO box AP, the keypoint (OKS) AP and the 3D-LocSim AP over the
+BODY-25, FIFA-15 and COCO-17 joints from `sskit.coco.coco_eval` (`coco_eval(..., score_threshold=t)` takes
+the LocSim precision, recall, F1 and frame accuracy at a given score threshold instead of the F1-optimal
+one), and the APs over the visible and over the occluded joints alone. Predictions are exchanged as a
+directory of three equally ordered json lists (`save_predictions` / `load_predictions`):
+`predictions_bbox.json` and `predictions_keypoints.json` in the COCO results format and `keypoints_3d.json`
+with `image_id`, `score` and `keypoints_3d` per detection. To score such a directory, writing `metrics.json`
+and `eval.txt` into it:
+
+```bash
+  python -m sskit.pose_eval data/SoccerNet/SpiideoSynLoc/annotations/person_keypoints_test.json predictions/
+```
+
+Predictors that output a real pelvis as MidHip add `--midhip pelvis`; by default MidHip is taken to be the
+mean of the hips and left out of all averages.
+
+A baseline for the task, SAM 3D Body run top-down on YOLO26 detections and placed on the pitch by a
+ground-contact rule, is in [`pose_baseline/`](pose_baseline/README.md).
+
 The BODY-25 constants of the module:
 
 | constant | content |
@@ -308,6 +328,7 @@ The BODY-25 constants of the module:
 | `BODY25_PAIRS` | the 24 limbs for drawing |
 | `BODY25_TO_FIFA15`, `BODY25_TO_COCO17` | the FIFA Skeletal Tracking (15) and COCO (17) joints as BODY-25 indices |
 | `ROOT_JOINTS` | RHip and LHip, whose mean is the root |
+| `MHR70_TO_BODY25` | the BODY-25 joints as indices into the 70 Momentum Human Rig keypoints of SAM 3D Body; `mhr70_to_body25()` applies it and fills MidHip with the hip mean |
 | `BODY25_ORIENTATION_AXES` | `hips` RHip -> LHip, `shoulders` RShoulder -> LShoulder, `head` REar -> LEar |
 | `VISIBILITY_CLASSES` | `visible` 2, `occluded` 1, `outside` 0 |
 
@@ -339,6 +360,22 @@ camera matrix, `camera_matrix` and distortion parameters, `dist_poly`, from the 
 ```
 
 A more comprehensive example that was used to create the illustrations below can be found in [`coordinate_systems.py`](coordinate_systems.py).
+
+Further conversions for methods that work in a metric camera frame or on a pinhole image:
+
+* `world_to_camera()` / `camera_to_world()` convert between world coordinates and the metric camera frame in
+  the OpenCV convention (x right, y down, z forward), in which `to_cartesian()` gives the undistorted
+  coordinates above.
+* `image_to_ray()` gives the world direction of the viewing ray through a normalized image point, starting
+  at `camera_position()`.
+* `undistort_image(dist_poly, image, zoom, output_size='full', return_k=True, undist_poly=undist_poly)`
+  resamples an image into a pinhole view holding the whole image and returns its intrinsics `K`;
+  `undistort_boxes()` maps pixel boxes of the image into that view.
+* `camera_from_coco()` reads the `(camera_matrix, dist_poly, undist_poly)` triple of an image entry of the
+  annotation files.
+* `ground_skeleton()` translates a skeleton of known world orientation so that a chosen joint stands on the
+  pitch under its image keypoint, and then pulls an anchor joint back onto its own viewing ray (the
+  single-frame grounding of the FIFA Skeletal Tracking Light starter kit).
 
 ### Camera Image
 ![](docs/camera.jpg)

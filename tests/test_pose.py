@@ -52,6 +52,19 @@ def voxelpose_eval_list_to_ap(eval_list, total_gt, threshold):
     return ap, recall[-2]
 
 
+class MHRTest(unittest.TestCase):
+    def test_mhr70_to_body25(self):
+        kp = np.arange(2 * 70 * 3, dtype=float).reshape(2, 70, 3)
+        out = pm.mhr70_to_body25(kp)
+        self.assertEqual(out.shape, (2, 25, 3))
+        for j, i in enumerate(pm.MHR70_TO_BODY25):
+            if j != 8:
+                assert_allclose(out[:, j], kp[:, i])
+        assert_allclose(out[:, 8], (kp[:, 9] + kp[:, 10]) / 2)      # MidHip: mean of the MHR hips
+        assert_allclose(out[:, 8], out[:, pm.ROOT_JOINTS].mean(1))
+        assert_allclose(kp, np.arange(2 * 70 * 3, dtype=float).reshape(2, 70, 3))   # input untouched
+
+
 class OrientationTest(unittest.TestCase):
     def setUp(self):
         self.rng = np.random.default_rng(0)

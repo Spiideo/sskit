@@ -9,7 +9,7 @@ Ground truth is a COCO keypoint file with, per annotation, `keypoints` (25 x [u,
 pixels) and `keypoints_3d` (25 x [x, y, z, 1], world metres), as written by
 `convert_pose.py --coco-out`; the images carry a `camera_matrix`. Detections are COCO results
 (`image_id`, `score`, `bbox`, `keypoints`) with the 3D skeletons as a parallel list of dicts
-holding `keypoints_3d` (25 x [x, y, z]), the json files that SAM3DBody/synloc.py writes.
+holding `keypoints_3d` (25 x [x, y, z]), the json files of `sskit.pose_eval.save_predictions`.
 
 Orientation error
     The angle, in degrees, between the predicted and the ground-truth direction of a body
@@ -81,6 +81,10 @@ BODY25_TO_FIFA15 = [0, 2, 5, 3, 6, 4, 7, 9, 12, 10, 13, 11, 14, 22, 19]
 # as BODY25 indices.
 BODY25_TO_COCO17 = [0, 16, 15, 18, 17, 5, 2, 6, 3, 7, 4, 12, 9, 13, 10, 14, 11]
 
+# The BODY-25 joints as indices into the 70 keypoints of the Momentum Human Rig (MHR) that SAM 3D Body
+# predicts, from the FIFA starter kit. MHR has no MidHip: mhr70_to_body25 fills it with the hip mean.
+MHR70_TO_BODY25 = [0, 69, 6, 8, 41, 5, 7, 62, -1, 10, 12, 14, 9, 11, 13, 2, 1, 4, 3, 15, 16, 17, 18, 19, 20]
+
 ROOT_JOINTS = [9, 12]  # RHip, LHip: the root is their mean on both sides
 NECK, SHOULDERS = 1, (2, 5)    # Neck; RShoulder, LShoulder
 
@@ -97,6 +101,14 @@ VISIBILITY_CLASSES = {"visible": 2, "occluded": 1, "outside": 0}   # COCO flag o
 
 
 # --- shared helpers ---------------------------------------------------------------------------
+def mhr70_to_body25(kp):
+    """BODY-25 joints (..., 25, D) of MHR keypoints (..., 70, D), MidHip = mean of the two hips."""
+    kp = np.asarray(kp)
+    out = kp[..., MHR70_TO_BODY25, :]
+    out[..., 8, :] = out[..., ROOT_JOINTS, :].mean(-2)
+    return out
+
+
 def joints_used(midhip="hipmean"):
     """Joints entering the averages: all 25, or without MidHip (8) for hip-midpoint predictors."""
     return [j for j in range(25) if midhip == "pelvis" or j != 8]

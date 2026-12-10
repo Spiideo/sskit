@@ -24,6 +24,32 @@ def undistorted_to_ground(camera_matrix, pkt):
     pkt = to_cartesian(torch.matmul(to_homogeneous(pkt), hom.mT))
     return torch.cat([pkt, torch.zeros_like(pkt[..., 0:1])], -1)
 
+def world_to_camera(camera_matrix, pkt):
+    """World points (..., 3) in the metric camera frame, OpenCV convention (x right, y down, z
+    forward). The dataset camera matrix [R|t] has det(R) = -1 and sees points at negative depth, so
+    this is -(R X + t); its to_cartesian() is world_to_undistorted()."""
+    camera_matrix = torch.as_tensor(camera_matrix)
+    pkt = torch.as_tensor(pkt)
+    return -(torch.matmul(pkt, camera_matrix[..., :3].mT) + camera_matrix[..., 3])
+
+def camera_to_world(camera_matrix, pkt):
+    """Inverse of world_to_camera: points (..., 3) of the metric OpenCV camera frame in world coordinates."""
+    camera_matrix = torch.as_tensor(camera_matrix)
+    pkt = torch.as_tensor(pkt)
+    return torch.matmul(pkt + camera_matrix[..., 3], torch.inverse(-camera_matrix[..., :3]).mT)
+
+def image_to_ray(camera_matrix, undistortion_poly, pkt):
+    """World direction (..., 3), not normalised, of the viewing ray from camera_position() through the
+    normalised image points pkt (..., 2)."""
+    camera_matrix = torch.as_tensor(camera_matrix)
+    ray = to_homogeneous(undistort(undistortion_poly, pkt))
+    return torch.matmul(ray, torch.inverse(-camera_matrix[..., :3]).mT)
+
+def camera_from_coco(image, dtype=torch.float64):
+    """(camera_matrix, dist_poly, undist_poly) tensors of a COCO image entry of the SynLoc annotation
+    files, the same triple load_camera() returns for a scene directory."""
+    return tuple(torch.tensor(image[k], dtype=dtype) for k in ("camera_matrix", "dist_poly", "undist_poly"))
+
 def _rescale(pkt, rr_in, rr_out, eps=1e-12):
     """pkt scaled from radius rr_in to radius rr_out. The denominator is clamped to eps so that the
     optical axis (rr_in == 0) maps to itself instead of 0 / 0 = nan, and so that a polynomial with
@@ -154,6 +180,19 @@ def undistort_image(dist_poly, image, zoom: float = 1.0, padding_mode: str = "ze
         return out
     K = torch.tensor([[f, 0, center[0]], [0, f, center[1]], [0, 0, 1]], dtype=torch.get_default_dtype() if isinstance(dist_poly, Spherical) else torch.as_tensor(dist_poly).dtype, device=image.device)
     return out, K
+
+def undistort_boxes(undist_poly, boxes, K, image_shape):
+    """Boxes (N, 4) as pixel (x0, y0, x1, y1) of the image of `image_shape` (C, H, W) in the pinhole
+    view with intrinsics K that undistort_image(..., return_k=True) made of it: the bounding box of
+    the mapped corners and edge midpoints."""
+    boxes = torch.as_tensor(boxes).reshape(-1, 4)
+    x0, y0, x1, y1 = boxes.unbind(-1)
+    xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+    pkt = torch.stack([torch.stack([x, y], -1) for x, y in
+                       [(x0, y0), (x1, y0), (x0, y1), (x1, y1), (xm, y0), (xm, y1), (x0, ym), (x1, ym)]], 1)
+    K = torch.as_tensor(K)
+    pkt = undistort(undist_poly, normalize(pkt, image_shape)) * K[0, 0] + K[:2, 2]
+    return torch.cat([pkt.amin(1), pkt.amax(1)], -1)
 
 def get_pan_tilt_from_direction(direction):
     direction = torch.as_tensor(direction)

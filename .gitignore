@@ -3,3 +3,8 @@ t.png
 yolov5s.pt
 yolov5x6.pt
 .devcontainer/logs/
+.venv/
+pose_baseline/checkpoints/
+pose_baseline/outputs/
+pose_baseline/sam-3d-body/
+__pycache__/

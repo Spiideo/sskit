@@ -212,7 +212,7 @@ LOCSIM_KEYPOINT_SUBSETS = {
 }
 
 
-def coco_eval(gt_path, res, iou_type, log, exclude=(), locsim_tau=1, max_dets=100):
+def coco_eval(gt_path, res, iou_type, log, exclude=(), locsim_tau=1, max_dets=100, score_threshold=None):
     """xtcocotools evaluation; keypoints listed in `exclude` are marked invisible in the GT
     so that they do not enter the OKS. The iou_types "body25-3d-locsim", "fifa15-3d-locsim" and
     "coco-3d-locsim" use Keypoint3DLocSimCOCOeval, i.e. the mean LocSim (with tau `locsim_tau`
@@ -221,7 +221,9 @@ def coco_eval(gt_path, res, iou_type, log, exclude=(), locsim_tau=1, max_dets=10
     `keypoints` are optional and projected from `keypoints_3d` when missing (they only provide
     the detection area used by the area ranges). The keypoint and LocSim evaluations score up to
     `max_dets` detections per image (xtcocotools' 20 for keypoints drops the lower-ranked
-    detections of a crowded frame); "bbox" keeps xtcocotools' [1, 10, 100]."""
+    detections of a crowded frame); "bbox" keeps xtcocotools' [1, 10, 100]. The LocSim precision,
+    recall, F1 and frame accuracy are taken at `score_threshold`, by default the score that
+    maximises the F1."""
     subset = LOCSIM_KEYPOINT_SUBSETS.get(iou_type)
     hidden = set(exclude)
     if subset is not None:
@@ -242,6 +244,8 @@ def coco_eval(gt_path, res, iou_type, log, exclude=(), locsim_tau=1, max_dets=10
         if subset is not None:
             ev = Keypoint3DLocSimCOCOeval(coco_gt, coco_dt, "keypoints", max_dets=max_dets)
             ev.locsim_tau = locsim_tau
+            if score_threshold is not None:
+                ev.params.score_threshold = score_threshold
         elif iou_type == "keypoints":
             # xtcocotools takes the OKS sigmas in the constructor (params.kpt_oks_sigmas is ignored)
             ev = KeypointCOCOeval(coco_gt, coco_dt, "keypoints", max_dets=max_dets, sigmas=BODY25_SIGMAS)
